@@ -1,16 +1,19 @@
 # a11y-audit
 
-A Claude skill that audits web interfaces for accessibility (a11y) defects against **WCAG 2.2 Level AA** and returns a prioritized, fix-oriented report.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
+[![WCAG 2.2](https://img.shields.io/badge/WCAG-2.2%20Level%20AA-green.svg)](https://www.w3.org/TR/WCAG22/)
+[![CI](https://github.com/zipei-a/a11y-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/zipei-a/a11y-audit/actions/workflows/ci.yml)
 
-It pairs a **zero-dependency static checker** (for the issues a machine can detect reliably) with a **structured human-judgment review** (for the issues only a person can judge — alt-text quality, focus order, link purpose in context). The output is a report a developer can act on directly: every issue mapped to a success criterion, ranked by severity, with the exact location and a concrete fix.
+Zero-dependency static accessibility checker. Audits HTML, JSX/TSX, Vue, and Svelte against **WCAG 2.2 Level AA** and returns a prioritized, fix-oriented report.
 
 ## Why this skill
 
-Asking an AI to "check accessibility" usually produces a vague paragraph. Asking it to *guess* line numbers and contrast ratios produces hallucinations. This skill fixes both: deterministic checks run as code, judgment runs against a real WCAG checklist, and the result follows a fixed report format.
+Asking an AI to "check accessibility" usually produces a vague paragraph. Asking it to guess line numbers and contrast ratios produces hallucinations. This skill fixes both: deterministic checks run as code, judgment runs against a real WCAG checklist, and the result follows a fixed report format.
 
 ## What it catches automatically
 
-The bundled checker (`scripts/audit.py`, Python 3 standard library only) flags:
+The bundled checker ([scripts/audit.py](scripts/audit.py), Python 3 standard library only) flags:
 
 - Images / image inputs / image-map areas with no `alt` (1.1.1)
 - Form controls with no programmatic label (3.3.2 / 1.3.1)
@@ -28,9 +31,9 @@ It understands **HTML, JSX/TSX, Vue, and Svelte** — including `className`/`htm
 
 ## What it leaves to human review
 
-Automated tools catch only part of WCAG. The skill explicitly drives a manual pass for: alt-text *meaningfulness*, color-only meaning (1.4.1), reading/focus order (1.3.2, 2.4.3), keyboard operability and traps (2.1.1–2.1.2), visible focus (2.4.7), reflow at 400% zoom (1.4.10), form error identification (3.3.1/3.3.3), and the new WCAG 2.2 criteria (target size 2.5.8, focus not obscured 2.4.11, accessible authentication 3.3.8, redundant entry 3.3.7). See `references/wcag-checklist.md`.
+Automated tools catch only part of WCAG. The skill explicitly drives a manual pass for: alt-text *meaningfulness*, color-only meaning (1.4.1), reading/focus order (1.3.2, 2.4.3), keyboard operability and traps (2.1.1–2.1.2), visible focus (2.4.7), reflow at 400% zoom (1.4.10), form error identification (3.3.1/3.3.3), and the new WCAG 2.2 criteria (target size 2.5.8, focus not obscured 2.4.11, accessible authentication 3.3.8, redundant entry 3.3.7). See [references/wcag-checklist.md](references/wcag-checklist.md).
 
-## Install
+## Quick start
 
 **Claude Code / agent setups** — drop the folder into your skills directory:
 
@@ -41,27 +44,48 @@ cp -r a11y-audit ~/.claude/skills/
 
 Or for a project, place it at `.claude/skills/a11y-audit/` and commit it so your team shares it.
 
-**Claude.ai** — upload the packaged `.skill` file in your skills settings.
-
-## Use
-
-Once installed, just ask in natural language:
-
-> "Audit this component for accessibility."
-> "Check `src/` for WCAG issues."
-> "Is this page screen-reader friendly?"
-
-Claude triggers the skill, runs the checker, does the judgment review, and returns the report.
-
-You can also run the checker standalone:
+**Standalone CLI:**
 
 ```bash
 python3 scripts/audit.py path/to/file-or-dir      # human-readable
-python3 scripts/audit.py src/ --json              # machine-readable
-python3 scripts/audit.py index.html --level A     # Level A only
+python3 scripts/audit.py src/ --json               # machine-readable
+python3 scripts/audit.py index.html --level A      # Level A only
 ```
 
 Exit code is `1` when blockers are found, `0` otherwise — handy for CI.
+
+## Example
+
+```
+$ python3 scripts/audit.py examples/bad-page.html
+
+Accessibility audit — 1 file(s) scanned, target standard WCAG 2.2 Level AA
+3 blocker(s) · 2 warning(s) · 0 advisory(ies)
+
+[BLOCKER] SC 1.1.1 (Level A)
+  examples/bad-page.html:8  <img src="hero.png">
+  Problem: Image has no alt attribute; screen readers announce nothing useful.
+  Fix:     Add alt="..." describing the image, or alt="" if decorative.
+```
+
+## Project structure
+
+```
+a11y-audit/
+├── SKILL.md                   # skill instructions + report template
+├── scripts/
+│   └── audit.py               # zero-dependency static checker
+├── references/
+│   └── wcag-checklist.md      # WCAG 2.2 A/AA criteria + manual-review list
+├── examples/
+│   └── bad-page.html          # demo page with intentional a11y issues
+├── .github/
+│   └── workflows/
+│       └── ci.yml             # CI: lint + test across Python 3.8–3.13
+├── CONTRIBUTING.md
+├── LICENSE                    # MIT
+└── README.md
+```
 
 ## Limits (read these)
 
@@ -70,21 +94,10 @@ Exit code is `1` when blockers are found, `0` otherwise — handy for CI.
 - **Contrast** is checked only where both colors are resolvable from inline styles; colors from CSS classes, external stylesheets, or JS are not seen.
 - **Not a legal compliance certification.** It assists with WCAG conformance; it does not certify ADA, Section 508, or EAA / EN 301 549 compliance. Have qualified review for legal sign-off.
 
-## Layout
+## Contributing
 
-```
-a11y-audit/
-├── SKILL.md                      # skill instructions + report template
-├── scripts/
-│   └── audit.py                  # zero-dependency static checker
-└── references/
-    └── wcag-checklist.md         # WCAG 2.2 A/AA criteria + manual-review list
-```
+Issues and PRs welcome — especially additional deterministic checks with low false-positive rates, and corrections to criterion mappings. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-MIT — see `LICENSE`.
-
-## Contributing
-
-WCAG is a moving target (2.2 is current; 3.0 is in draft). Issues and PRs welcome — especially additional deterministic checks with low false-positive rates, and corrections to criterion mappings.
+[MIT](LICENSE)
